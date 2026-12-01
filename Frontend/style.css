@@ -1,0 +1,31 @@
+body {
+    min-height: 100vh;
+    background-color: #f4f6f9;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+.navbar-brand {
+    font-weight: 600;
+    letter-spacing: 0.3px;
+}
+
+.card {
+    border: none;
+    border-radius: 0.6rem;
+}
+
+.card-header {
+    border-top-left-radius: 0.6rem !important;
+    border-top-right-radius: 0.6rem !important;
+    font-weight: 500;
+}
+
+.table th {
+    font-weight: 600;
+    color: #495057;
+}
+
+.btn {
+    border-radius: 0.4rem;
+    transition: all 0.2s ease-in-out;
+}
