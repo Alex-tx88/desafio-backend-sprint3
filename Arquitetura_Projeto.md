@@ -1,53 +1,58 @@
-# Documentação de Arquitetura — Sistema de Produtos API
+ï»¿# DocumentaÃ§Ã£o de Arquitetura â€” Sistema de Produtos API
 
-## 1. Visão Geral da Solução
-O **SistemaProdutos.API** é uma API RESTful desenvolvida em **C# (.NET 10)** com persistência relacional em **MySQL 8.4** e interface web desacoplada em **HTML5, CSS3, Bootstrap 5 e JavaScript puro (Fetch API)**. O sistema implementa autenticação *stateless* via **JSON Web Tokens (JWT)** e controle de acesso baseado em perfis (*Role-Based Access Control* — `Admin` e `User`).
+## 1. VisÃ£o Geral da SoluÃ§Ã£o
+O **SistemaProdutos.API** Ã© uma API RESTful desenvolvida em **C# (.NET 10)** com persistÃªncia relacional em **MySQL 8.4** e interface web desacoplada em **HTML5, CSS3, Bootstrap 5 e JavaScript puro (Fetch API)**. O sistema implementa autenticaÃ§Ã£o *stateless* via **JSON Web Tokens (JWT)** e controle de acesso baseado em perfis (*Role-Based Access Control* â€” `Admin` e `User`).
 
-## 2. Stack Tecnológica
+## 2. Stack TecnolÃ³gica
 * **Back-End:** C#, ASP.NET Core Web API (.NET 10), Entity Framework Core (Pomelo MySQL Provider).
 * **Banco de Dados:** MySQL Server 8.4 (`desafio_sprint3_db`, porta `3306`).
-* **Segurança:** JWT Bearer Authentication, BCrypt.Net-Next para hashing de senhas, Data Annotations para validação de entrada.
+* **SeguranÃ§a:** JWT Bearer Authentication, BCrypt.Net-Next para hashing de senhas, Data Annotations para validaÃ§Ã£o de entrada.
 * **Front-End:** HTML5, CSS3, Bootstrap 5, JavaScript (ES6+ / Fetch API).
-* **Documentação e Testes:** Swagger / OpenAPI 3.0 e Postman.
+* **DocumentaÃ§Ã£o e Testes:** Swagger / OpenAPI 3.0 e Postman.
 
 ## 3. Estrutura do Projeto
 * **SistemaProdutos.API/Controllers:** Endpoints HTTP, rotas REST, status codes e controle de acesso (`[Authorize]`).
-* **SistemaProdutos.API/Data:** `AppDbContext` (mapeamento ORM EF Core e índices únicos no banco).
-* **SistemaProdutos.API/DTOs:** Data Transfer Objects com validações de entrada e isolamento de entidades.
-* **SistemaProdutos.API/Migrations:** Histórico versionado do esquema do banco de dados.
-* **SistemaProdutos.API/Models:** Entidades de domínio (`Usuario` e `Produto`).
-* **SistemaProdutos.API/Services:** `TokenService` (geração e assinatura de tokens JWT com Claims de perfil).
-* **Frontend:** Aplicação web cliente desacoplada (`index.html`, `style.css`, `app.js`).
-* **Evidencias:** Capturas de tela dos testes (Swagger, Postman, Frontend) e coleção Postman.
+* **SistemaProdutos.API/Data:** `AppDbContext` (mapeamento ORM EF Core e Ã­ndices Ãºnicos no banco).
+* **SistemaProdutos.API/DTOs:** Data Transfer Objects com validaÃ§Ãµes de entrada e isolamento de entidades.
+* **SistemaProdutos.API/Migrations:** HistÃ³rico versionado do esquema do banco de dados.
+* **SistemaProdutos.API/Models:** Entidades de domÃ­nio (`Usuario` e `Produto`).
+* **SistemaProdutos.API/Services:** `TokenService` (geraÃ§Ã£o e assinatura de tokens JWT com Claims de perfil).
+* **Frontend:** AplicaÃ§Ã£o web cliente desacoplada (`index.html`, `style.css`, `app.js`).
+* **Evidencias:** Capturas de tela dos testes (Swagger, Postman, Frontend) e coleÃ§Ã£o Postman.
 
 ## 4. Modelo de Dados (Relacional)
 
 ### Tabela Usuarios
-| Campo | Tipo | Restrições | Descrição |
+| Campo | Tipo | RestriÃ§Ãµes | DescriÃ§Ã£o |
 | :--- | :--- | :--- | :--- |
-| Id | INT | PK, AUTO_INCREMENT | Identificador único do usuário |
-| Nome | VARCHAR(100) | NOT NULL | Nome completo do usuário |
-| Email | VARCHAR(150) | NOT NULL, UNIQUE | E-mail de acesso (índice único no MySQL) |
+| Id | INT | PK, AUTO_INCREMENT | Identificador Ãºnico do usuÃ¡rio |
+| Nome | VARCHAR(100) | NOT NULL | Nome completo do usuÃ¡rio |
+| Email | VARCHAR(150) | NOT NULL, UNIQUE | E-mail de acesso (Ã­ndice Ãºnico no MySQL) |
 | SenhaHash | TEXT | NOT NULL | Hash seguro gerado via BCrypt |
 | Role | VARCHAR(20) | NOT NULL | Perfil de acesso (Admin ou User) |
 
 ### Tabela Produtos
-| Campo | Tipo | Restrições | Descrição |
+| Campo | Tipo | RestriÃ§Ãµes | DescriÃ§Ã£o |
 | :--- | :--- | :--- | :--- |
-| Id | INT | PK, AUTO_INCREMENT | Identificador único do produto |
+| Id | INT | PK, AUTO_INCREMENT | Identificador Ãºnico do produto |
 | Nome | VARCHAR(120) | NOT NULL | Nome comercial do produto |
-| Descricao | VARCHAR(500) | NULL | Descrição opcional |
-| Preco | DECIMAL(10,2) | NOT NULL | Valor unitário (validado > 0) |
-| Estoque | INT | NOT NULL | Quantidade disponível (validado >= 0) |
+| Descricao | VARCHAR(500) | NULL | DescriÃ§Ã£o opcional |
+| Preco | DECIMAL(10,2) | NOT NULL | Valor unitÃ¡rio (validado > 0) |
+| Estoque | INT | NOT NULL | Quantidade disponÃ­vel (validado >= 0) |
 | DataCriacao | DATETIME | NOT NULL | Carimbo de data/hora do cadastro (UTC) |
 
-## 5. Fluxo de Autenticação e Autorização
-1. **Registro (POST /api/Auth/registrar):** Valida formato e duplicidade de e-mail na aplicação e via índice único no MySQL, armazenando o hash BCrypt da senha.
+## 5. Fluxo de AutenticaÃ§Ã£o e AutorizaÃ§Ã£o
+1. **Registro (POST /api/Auth/registrar):** Valida formato e duplicidade de e-mail na aplicaÃ§Ã£o e via Ã­ndice Ãºnico no MySQL, armazenando o hash BCrypt da senha.
 2. **Login (POST /api/Auth/login):** Verifica credenciais e retorna um token JWT assinado contendo as *claims* `NameIdentifier`, `Name`, `Email` e `Role`.
 3. **Consumo Protegido (/api/Produtos):**
-   * Requisições sem token válido recebem **401 Unauthorized**.
-   * Operações de leitura, criação e edição (`GET`, `POST`, `PUT`) exigem autenticação (`Admin` ou `User`).
-   * A exclusão (`DELETE /api/Produtos/{id}`) exige `[Authorize(Roles = "Admin")]`, bloqueando perfis `User` com **403 Forbidden**.
+   * RequisiÃ§Ãµes sem token vÃ¡lido recebem **401 Unauthorized**.
+   * OperaÃ§Ãµes de leitura, criaÃ§Ã£o e ediÃ§Ã£o (`GET`, `POST`, `PUT`) exigem autenticaÃ§Ã£o (`Admin` ou `User`).
+   * A exclusÃ£o (`DELETE /api/Produtos/{id}`) exige `[Authorize(Roles = "Admin")]`, bloqueando perfis `User` com **403 Forbidden**.
+
+## RepositÃƒÂ³rio GitHub
+* https://github.com/alex-tx88/desafio-backend-sprint3
+
+
 
 ## RepositÃ³rio GitHub
 * https://github.com/alex-tx88/desafio-backend-sprint3
