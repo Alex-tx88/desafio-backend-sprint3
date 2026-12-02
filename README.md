@@ -36,6 +36,45 @@ API RESTful desenvolvida em **ASP.NET Core (.NET 10)** integrada ao **MySQL** co
 | PUT | /api/Produtos/{id} | Autenticado | Atualiza um produto |
 | DELETE | /api/Produtos/{id} | Apenas Admin | Exclui um produto |
 
+## Como Executar o Projeto
+
+### Pré-requisitos
+* [.NET 10 SDK](https://dotnet.microsoft.com/download)
+* [MySQL Server 8.4](https://dev.mysql.com/downloads/mysql/) e MySQL Workbench
+* Ferramenta CLI do Entity Framework Core (`dotnet tool install --global dotnet-ef --version 9.0.23`)
+
+### 1. Clonar o Repositório
+```powershell
+git clone [https://github.com/alex-tx88/desafio-backend-sprint3.git](https://github.com/alex-tx88/desafio-backend-sprint3.git)
+cd desafio-backend-sprint3
+```
+
+### 2. Configurar o Banco de Dados
+1. Certifique-se de que o serviço do MySQL (`MySQL84`) esteja em execução na porta `3306`.
+2. Ajuste a string de conexão em `SistemaProdutos.API/appsettings.json` (`Port` e `Password`) caso utilize credenciais diferentes no seu ambiente local:
+   ```json
+   "ConnectionStrings": {
+     "DefaultConnection": "Server=localhost;Port=3306;Database=desafio_sprint3_db;User=root;Password=cimatec;"
+   }
+   ```
+3. Aplique as migrations para criar o banco de dados e as tabelas automaticamente (ou execute o arquivo `script_banco.sql` diretamente no MySQL Workbench):
+   ```powershell
+   cd SistemaProdutos.API
+   dotnet ef database update
+   ```
+
+### 3. Iniciar a API (.NET 10)
+Dentro da pasta `SistemaProdutos.API`, compile e inicie o servidor:
+```powershell
+dotnet run
+```
+* **API Base URL:** `http://localhost:5062`
+* **Documentação Swagger:** `http://localhost:5062/swagger`
+
+### 4. Executar a Interface Web (Frontend)
+1. Abra o arquivo `Frontend/index.html` diretamente no navegador (ou utilize a extensão *Live Server* no VS Code).
+2. Realize o cadastro de um usuário (`Admin` ou `User`), faça login para obter o token JWT e utilize o CRUD completo de produtos.
+
 ## RepositÃ³rio GitHub
 * https://github.com/alex-tx88/desafio-backend-sprint3
 
