@@ -1,55 +1,48 @@
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using SistemaProdutos.API.Data;
 using SistemaProdutos.API.DTOs;
-using SistemaProdutos.API.Models;
 using SistemaProdutos.API.Services;
 
-namespace SistemaProdutos.API.Controllers;
-
-[ApiController]
-[Route("api/[controller]")]
-public class AuthController : ControllerBase
+namespace SistemaProdutos.API.Controllers
 {
-    private readonly AppDbContext _context;
-    private readonly TokenService _tokenService;
-
-    public AuthController(AppDbContext context, TokenService tokenService)
+    [ApiController]
+    [Route("api/[controller]")]
+    [Produces("application/json")]
+    public class AuthController : ControllerBase
     {
-        _context = context;
-        _tokenService = tokenService;
-    }
+        private readonly AuthService _authService;
 
-    [HttpPost("registrar")]
-    public async Task<IActionResult> Registrar([FromBody] RegistroUsuarioDTO dto)
-    {
-        if (await _context.Usuarios.AnyAsync(u => u.Email == dto.Email))
-            return BadRequest(new { mensagem = "E-mail já cadastrado." });
-
-        var roleValida = (dto.Role == "Admin" || dto.Role == "User") ? dto.Role : "User";
-
-        var usuario = new Usuario
+        public AuthController(AuthService authService)
         {
-            Nome = dto.Nome,
-            Email = dto.Email,
-            SenhaHash = BCrypt.Net.BCrypt.HashPassword(dto.Senha),
-            Role = roleValida
-        };
+            _authService = authService;
+        }
 
-        _context.Usuarios.Add(usuario);
-        await _context.SaveChangesAsync();
+        /// <summary>Registra um novo usuário com perfil padrão (User).</summary>
+        [HttpPost("registrar")]
+        [ProducesResponseType(typeof(AuthResponseDTO), StatusCodes.Status201Created)]
+        [ProducesResponseType(typeof(ErroResponseDTO), StatusCodes.Status400BadRequest)]
+        public async Task<IActionResult> Registrar([FromBody] RegistroDTO dto)
+        {
+            var resultado = await _authService.RegistrarAsync(dto);
+            return StatusCode(StatusCodes.Status201Created, resultado);
+        }
 
-        return StatusCode(201, new { mensagem = "Usuário criado com sucesso!" });
-    }
+        /// <summary>Autentica um usuário e retorna o token JWT.</summary>
+        [HttpPost("login")]
+        [ProducesResponseType(typeof(AuthResponseDTO), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ErroResponseDTO), StatusCodes.Status401Unauthorized)]
+        public async Task<IActionResult> Login([FromBody] LoginDTO dto)
+        {
+            var resultado = await _authService.LoginAsync(dto);
+            if (resultado == null)
+            {
+                return Unauthorized(new ErroResponseDTO
+                {
+                    Status = StatusCodes.Status401Unauthorized,
+                    Mensagem = "E-mail ou senha inválidos."
+                });
+            }
 
-    [HttpPost("login")]
-    public async Task<IActionResult> Login([FromBody] LoginDTO dto)
-    {
-        var usuario = await _context.Usuarios.FirstOrDefaultAsync(u => u.Email == dto.Email);
-        if (usuario == null || !BCrypt.Net.BCrypt.Verify(dto.Senha, usuario.SenhaHash))
-            return Unauthorized(new { mensagem = "E-mail ou senha inválidos." });
-
-        var token = _tokenService.GerarToken(usuario);
-        return Ok(new AuthResponseDTO(token, usuario.Nome, usuario.Role));
+            return Ok(resultado);
+        }
     }
 }

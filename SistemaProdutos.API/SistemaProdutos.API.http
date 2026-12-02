@@ -1,6 +1,14 @@
-@SistemaProdutos.API_HostAddress = http://localhost:5062
+@HostAddress = http://localhost:5062
 
-GET {{SistemaProdutos.API_HostAddress}}/weatherforecast/
-Accept: application/json
+### Login Admin (Seed)
+POST {{HostAddress}}/api/Auth/login
+Content-Type: application/json
 
-###
+{
+  "email": "admin@teste.com",
+  "senha": "User123!"
+}
+
+### Listar Produtos (substitua SEU_TOKEN)
+GET {{HostAddress}}/api/Produtos
+Authorization: Bearer SEU_TOKEN

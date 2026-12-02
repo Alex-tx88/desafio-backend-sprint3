@@ -3,45 +3,81 @@ using Microsoft.AspNetCore.Mvc;
 using SistemaProdutos.API.DTOs;
 using SistemaProdutos.API.Services;
 
-namespace SistemaProdutos.API.Controllers;
-
-[ApiController]
-[Route("api/[controller]")]
-[Authorize]
-public class ProdutosController : ControllerBase
+namespace SistemaProdutos.API.Controllers
 {
-    private readonly ProdutoService _service;
-    public ProdutosController(ProdutoService service) => _service = service;
-
-    [HttpGet]
-    public async Task<IActionResult> GetAll() => Ok(await _service.ListarTodosAsync());
-
-    [HttpGet("{id}")]
-    public async Task<IActionResult> GetById(int id)
+    [ApiController]
+    [Route("api/[controller]")]
+    [Authorize]
+    [Produces("application/json")]
+    public class ProdutosController : ControllerBase
     {
-        var produto = await _service.ObterPorIdAsync(id);
-        return produto == null ? NotFound(new { mensagem = "Produto não encontrado." }) : Ok(produto);
-    }
+        private readonly ProdutoService _service;
 
-    [HttpPost]
-    public async Task<IActionResult> Create([FromBody] ProdutoCreateDTO dto)
-    {
-        var criado = await _service.CriarAsync(dto);
-        return CreatedAtAction(nameof(GetById), new { id = criado.Id }, criado);
-    }
+        public ProdutosController(ProdutoService service)
+        {
+            _service = service;
+        }
 
-    [HttpPut("{id}")]
-    public async Task<IActionResult> Update(int id, [FromBody] ProdutoUpdateDTO dto)
-    {
-        var atualizado = await _service.AtualizarAsync(id, dto);
-        return atualizado ? NoContent() : NotFound(new { mensagem = "Produto não encontrado." });
-    }
+        /// <summary>Lista todos os produtos cadastrados.</summary>
+        [HttpGet]
+        [ProducesResponseType(typeof(IEnumerable<ProdutoResponseDTO>), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ErroResponseDTO), StatusCodes.Status401Unauthorized)]
+        public async Task<IActionResult> ListarTodos() => Ok(await _service.ListarTodosAsync());
 
-    [HttpDelete("{id}")]
-    [Authorize(Roles = "Admin")]
-    public async Task<IActionResult> Delete(int id)
-    {
-        var removido = await _service.DeletarAsync(id);
-        return removido ? NoContent() : NotFound(new { mensagem = "Produto não encontrado." });
+        /// <summary>Obtém um produto específico pelo ID.</summary>
+        [HttpGet("{id:int}")]
+        [ProducesResponseType(typeof(ProdutoResponseDTO), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ErroResponseDTO), StatusCodes.Status404NotFound)]
+        public async Task<IActionResult> ObterPorId(int id)
+        {
+            var produto = await _service.ObterPorIdAsync(id);
+            if (produto == null)
+                return NotFound(new ErroResponseDTO { Status = 404, Mensagem = "Produto não encontrado." });
+
+            return Ok(produto);
+        }
+
+        /// <summary>Cadastra um novo produto (apenas Admin).</summary>
+        [HttpPost]
+        [Authorize(Roles = "Admin")]
+        [ProducesResponseType(typeof(ProdutoResponseDTO), StatusCodes.Status201Created)]
+        [ProducesResponseType(typeof(ErroResponseDTO), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(ErroResponseDTO), StatusCodes.Status403Forbidden)]
+        public async Task<IActionResult> Criar([FromBody] ProdutoCreateDTO dto)
+        {
+            var criado = await _service.CriarAsync(dto);
+            return CreatedAtAction(nameof(ObterPorId), new { id = criado.Id }, criado);
+        }
+
+        /// <summary>Atualiza os dados de um produto existente (apenas Admin).</summary>
+        [HttpPut("{id:int}")]
+        [Authorize(Roles = "Admin")]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [ProducesResponseType(typeof(ErroResponseDTO), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(ErroResponseDTO), StatusCodes.Status404NotFound)]
+        [ProducesResponseType(typeof(ErroResponseDTO), StatusCodes.Status403Forbidden)]
+        public async Task<IActionResult> Atualizar(int id, [FromBody] ProdutoUpdateDTO dto)
+        {
+            var atualizado = await _service.AtualizarAsync(id, dto);
+            if (!atualizado)
+                return NotFound(new ErroResponseDTO { Status = 404, Mensagem = "Produto não encontrado." });
+
+            return NoContent();
+        }
+
+        /// <summary>Remove um produto pelo ID (apenas Admin).</summary>
+        [HttpDelete("{id:int}")]
+        [Authorize(Roles = "Admin")]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [ProducesResponseType(typeof(ErroResponseDTO), StatusCodes.Status404NotFound)]
+        [ProducesResponseType(typeof(ErroResponseDTO), StatusCodes.Status403Forbidden)]
+        public async Task<IActionResult> Remover(int id)
+        {
+            var removido = await _service.DeletarAsync(id);
+            if (!removido)
+                return NotFound(new ErroResponseDTO { Status = 404, Mensagem = "Produto não encontrado." });
+
+            return NoContent();
+        }
     }
 }

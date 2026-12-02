@@ -1,171 +1,298 @@
 {
   "info": {
-    "_postman_id": "3bf6aa0f-7e7e-42ec-b4ea-d3d920f63290",
-    "name": "Desafio Sprint 3 - SistemaProdutos",
-    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "_exporter_id": "59569330",
-    "_collection_link": "https://go.postman.co/collection/59569330-3bf6aa0f-7e7e-42ec-b4ea-d3d920f63290?source=collection_link"
+    "name": "Desafio Sprint 3 - SistemaProdutos API (.NET 10)",
+    "description": "Coleção completa de testes automatizados (CRUD, Autenticação JWT, Controle de Acesso por Perfil e Tratamento de Erros).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5062/api" },
+    { "key": "adminToken", "value": "" },
+    { "key": "userToken", "value": "" },
+    { "key": "produtoId", "value": "1" }
+  ],
   "item": [
     {
-      "name": "New Request",
-      "request": {
-        "auth": {
-          "type": "bearer",
-          "bearer": [
+      "name": "1. Autenticação",
+      "item": [
+        {
+          "name": "1.1 Registrar Novo Usuário (Perfil User Padrão - 201)",
+          "event": [
             {
-              "key": "token",
-              "value": "{{json_web_token_00cq}}",
-              "type": "string"
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 201 Created', () => pm.response.to.have.status(201));",
+                  "const json = pm.response.json();",
+                  "pm.test('Perfil forçado para User', () => pm.expect(json.role).to.eql('User'));"
+                ],
+                "type": "text/javascript"
+              }
             }
-          ]
-        },
-        "method": "POST",
-        "header": [],
-        "body": {
-          "mode": "raw",
-          "raw": "{\r\n  \"email\": \"admin@teste.com\",\r\n  \"senha\": \"User123!\"\r\n}",
-          "options": {
-            "raw": {
-              "language": "json"
-            }
-          }
-        },
-        "url": {
-          "raw": "http://localhost:5062/api/Auth/login",
-          "protocol": "http",
-          "host": [
-            "localhost"
           ],
-          "port": "5062",
-          "path": [
-            "api",
-            "Auth",
-            "login"
-          ]
-        }
-      },
-      "response": []
-    },
-    {
-      "name": "New Request",
-      "request": {
-        "method": "GET",
-        "header": [],
-        "url": {
-          "raw": ""
-        }
-      },
-      "response": []
-    },
-    {
-      "name": "New Request",
-      "request": {
-        "method": "GET",
-        "header": [],
-        "url": {
-          "raw": ""
-        }
-      },
-      "response": []
-    },
-    {
-      "name": "http://localhost:5062/api/Produtos/3",
-      "request": {
-        "auth": {
-          "type": "bearer",
-          "bearer": [
-            {
-              "key": "token",
-              "value": "{{json_web_token_00cq}}",
-              "type": "string"
-            }
-          ]
-        },
-        "method": "PUT",
-        "header": [],
-        "body": {
-          "mode": "raw",
-          "raw": "{\r\n  \"nome\": \"Monitor LG 24 Gamer\",\r\n  \"descricao\": \"Full HD IPS 144Hz\",\r\n  \"preco\": 950.00,\r\n  \"estoque\": 5\r\n}\r\n",
-          "options": {
-            "raw": {
-              "language": "json"
-            }
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Novo Cliente Teste\",\n  \"email\": \"cliente_{{$timestamp}}@teste.com\",\n  \"senha\": \"User123!\"\n}"
+            },
+            "url": "{{baseUrl}}/Auth/registrar"
           }
         },
-        "url": {
-          "raw": "http://localhost:5062/api/Produtos/3",
-          "protocol": "http",
-          "host": [
-            "localhost"
+        {
+          "name": "1.2 Login Admin (Salva adminToken - 200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.collectionVariables.set('adminToken', json.token);",
+                  "pm.test('Role é Admin', () => pm.expect(json.role).to.eql('Admin'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
           ],
-          "port": "5062",
-          "path": [
-            "api",
-            "Produtos",
-            "3"
-          ]
-        }
-      },
-      "response": []
-    },
-    {
-      "name": "Untitled Request",
-      "request": {
-        "auth": {
-          "type": "bearer",
-          "bearer": [
-            {
-              "key": "token",
-              "value": "{{json_web_token_00cq}}",
-              "type": "string"
-            }
-          ]
-        },
-        "method": "DELETE",
-        "header": [],
-        "body": {
-          "mode": "raw",
-          "raw": "",
-          "options": {
-            "raw": {
-              "language": "json"
-            }
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@teste.com\",\n  \"senha\": \"User123!\"\n}"
+            },
+            "url": "{{baseUrl}}/Auth/login"
           }
         },
-        "url": {
-          "raw": ""
+        {
+          "name": "1.3 Login User (Salva userToken - 200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.collectionVariables.set('userToken', json.token);",
+                  "pm.test('Role é User', () => pm.expect(json.role).to.eql('User'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"user@teste.com\",\n  \"senha\": \"User123!\"\n}"
+            },
+            "url": "{{baseUrl}}/Auth/login"
+          }
         }
-      },
-      "response": []
+      ]
     },
     {
-      "name": "New Request",
-      "request": {
-        "method": "GET",
-        "header": [],
-        "url": {
-          "raw": ""
+      "name": "2. Produtos (CRUD - Admin)",
+      "item": [
+        {
+          "name": "2.1 Criar Produto (POST - 201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 201 Created', () => pm.response.to.have.status(201));",
+                  "const json = pm.response.json();",
+                  "pm.collectionVariables.set('produtoId', json.id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Notebook Gamer Pro\",\n  \"descricao\": \"Core i7 16GB RAM SSD 512GB\",\n  \"preco\": 4899.90,\n  \"estoque\": 10\n}"
+            },
+            "url": "{{baseUrl}}/Produtos"
+          }
+        },
+        {
+          "name": "2.2 Listar Todos os Produtos (GET - 200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Retorna lista', () => pm.expect(pm.response.json()).to.be.an('array'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{userToken}}" }],
+            "url": "{{baseUrl}}/Produtos"
+          }
+        },
+        {
+          "name": "2.3 Buscar Produto por ID (GET - 200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": ["pm.test('Status 200 OK', () => pm.response.to.have.status(200));"],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/Produtos/{{produtoId}}"
+          }
+        },
+        {
+          "name": "2.4 Atualizar Produto (PUT - 204)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": ["pm.test('Status 204 No Content', () => pm.response.to.have.status(204));"],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Notebook Gamer Pro Atualizado\",\n  \"descricao\": null,\n  \"preco\": 4599.90,\n  \"estoque\": 8\n}"
+            },
+            "url": "{{baseUrl}}/Produtos/{{produtoId}}"
+          }
+        },
+        {
+          "name": "2.5 Excluir Produto (DELETE - 204)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": ["pm.test('Status 204 No Content', () => pm.response.to.have.status(204));"],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/Produtos/{{produtoId}}"
+          }
         }
-      },
-      "response": []
+      ]
     },
     {
-      "name": "New Request",
-      "request": {
-        "method": "GET",
-        "header": [],
-        "url": {
-          "raw": ""
+      "name": "3. Cenários de Erro (400, 401, 403, 404)",
+      "item": [
+        {
+          "name": "3.1 Erro 400 - Preço Inválido (Validação Customizada)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 400 Bad Request', () => pm.response.to.have.status(400));",
+                  "pm.test('Formato padronizado', () => pm.expect(pm.response.json()).to.have.property('mensagem'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Produto Preço Zero\",\n  \"preco\": 0,\n  \"estoque\": 5\n}"
+            },
+            "url": "{{baseUrl}}/Produtos"
+          }
+        },
+        {
+          "name": "3.2 Erro 401 - Acesso Sem Token JWT",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": ["pm.test('Status 401 Unauthorized', () => pm.response.to.have.status(401));"],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/Produtos"
+          }
+        },
+        {
+          "name": "3.3 Erro 403 - User Tentando Criar Produto",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": ["pm.test('Status 403 Forbidden', () => pm.response.to.have.status(403));"],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{userToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Tentativa Não Autorizada\",\n  \"preco\": 100,\n  \"estoque\": 1\n}"
+            },
+            "url": "{{baseUrl}}/Produtos"
+          }
+        },
+        {
+          "name": "3.4 Erro 404 - Produto Inexistente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": ["pm.test('Status 404 Not Found', () => pm.response.to.have.status(404));"],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/Produtos/999999"
+          }
         }
-      },
-      "response": []
-    }
-  ],
-  "variable": [
-    {
-      "key": "json_web_token_00cq",
-      "secret": true
+      ]
     }
   ]
 }

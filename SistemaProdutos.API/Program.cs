@@ -1,26 +1,51 @@
+using System.Reflection;
 using System.Text;
+using System.Text.Json;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using SistemaProdutos.API.Data;
+using SistemaProdutos.API.DTOs;
 using SistemaProdutos.API.Middlewares;
+using SistemaProdutos.API.Models;
 using SistemaProdutos.API.Repositories;
 using SistemaProdutos.API.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// 1. Banco de Dados MySQL
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString)));
 
-// 2. Injeção de Dependência
 builder.Services.AddScoped<IProdutoRepository, ProdutoRepository>();
+builder.Services.AddScoped<IUsuarioRepository, UsuarioRepository>();
 builder.Services.AddScoped<ProdutoService>();
+builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<TokenService>();
 
-// 3. Autenticação JWT
+builder.Services.AddControllers()
+    .ConfigureApiBehaviorOptions(options =>
+    {
+        options.InvalidModelStateResponseFactory = context =>
+        {
+            var erros = context.ModelState.Values
+                .SelectMany(v => v.Errors)
+                .Select(e => e.ErrorMessage)
+                .ToList();
+
+            var resposta = new ErroResponseDTO
+            {
+                Status = StatusCodes.Status400BadRequest,
+                Mensagem = "Dados de entrada inválidos.",
+                Erros = erros
+            };
+            return new BadRequestObjectResult(resposta);
+        };
+    });
+
+var jwtKey = Encoding.UTF8.GetBytes(builder.Configuration["Jwt:Key"]!);
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {
@@ -32,35 +57,55 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             ValidateIssuerSigningKey = true,
             ValidIssuer = builder.Configuration["Jwt:Issuer"],
             ValidAudience = builder.Configuration["Jwt:Audience"],
-            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(builder.Configuration["Jwt:Key"]!))
+            IssuerSigningKey = new SymmetricSecurityKey(jwtKey)
+        };
+        options.Events = new JwtBearerEvents
+        {
+            OnChallenge = async context =>
+            {
+                context.HandleResponse();
+                context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+                context.Response.ContentType = "application/json";
+                var json = JsonSerializer.Serialize(new ErroResponseDTO { Status = 401, Mensagem = "Token ausente ou inválido." },
+                    new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase });
+                await context.Response.WriteAsync(json);
+            },
+            OnForbidden = async context =>
+            {
+                context.Response.StatusCode = StatusCodes.Status403Forbidden;
+                context.Response.ContentType = "application/json";
+                var json = JsonSerializer.Serialize(new ErroResponseDTO { Status = 403, Mensagem = "Acesso negado: permissão insuficiente para este perfil." },
+                    new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase });
+                await context.Response.WriteAsync(json);
+            }
         };
     });
 
 builder.Services.AddAuthorization();
 
-// 4. CORS para o Frontend
 builder.Services.AddCors(options =>
 {
-    options.AddPolicy("PermitirTudo", policy =>
+    options.AddPolicy("PermitirFrontend", policy =>
         policy.AllowAnyOrigin().AllowAnyMethod().AllowAnyHeader());
 });
 
-builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
-
-
-// 5. Swagger com suporte a JWT
 builder.Services.AddSwaggerGen(c =>
 {
     c.SwaggerDoc("v1", new OpenApiInfo { Title = "Sistema de Produtos API", Version = "v1" });
+
+    var xmlFile = $"{Assembly.GetExecutingAssembly().GetName().Name}.xml";
+    var xmlPath = Path.Combine(AppContext.BaseDirectory, xmlFile);
+    if (File.Exists(xmlPath))
+        c.IncludeXmlComments(xmlPath);
+
     c.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
     {
+        Description = "Insira o token JWT no formato: Bearer {seu_token}",
         Name = "Authorization",
-        Type = SecuritySchemeType.Http,
-        Scheme = "Bearer",
-        BearerFormat = "JWT",
         In = ParameterLocation.Header,
-        Description = "Insira apenas o token JWT gerado no login."
+        Type = SecuritySchemeType.ApiKey,
+        Scheme = "Bearer"
     });
     c.AddSecurityRequirement(new OpenApiSecurityRequirement
     {
@@ -76,11 +121,43 @@ builder.Services.AddSwaggerGen(c =>
 
 var app = builder.Build();
 
-app.UseMiddleware<ExceptionMiddleware>();
-app.UseSwagger();
-app.UseSwaggerUI();
+// Seed automático de usuários padrão (Admin e User) e produtos iniciais
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    db.Database.Migrate();
 
-app.UseCors("PermitirTudo");
+    if (!db.Usuarios.Any())
+    {
+        db.Usuarios.AddRange(
+            new Usuario
+            {
+                Nome = "Administrador",
+                Email = "admin@teste.com",
+                SenhaHash = BCrypt.Net.BCrypt.HashPassword("User123!"),
+                Role = "Admin"
+            },
+            new Usuario
+            {
+                Nome = "Usuário Padrão",
+                Email = "user@teste.com",
+                SenhaHash = BCrypt.Net.BCrypt.HashPassword("User123!"),
+                Role = "User"
+            }
+        );
+        db.SaveChanges();
+    }
+}
+
+app.UseMiddleware<ExceptionMiddleware>();
+
+if (app.Environment.IsDevelopment())
+{
+    app.UseSwagger();
+    app.UseSwaggerUI();
+}
+
+app.UseCors("PermitirFrontend");
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();

@@ -1,19 +1,24 @@
 using System.ComponentModel.DataAnnotations;
+using SistemaProdutos.API.Validations;
 
-namespace SistemaProdutos.API.DTOs;
+namespace SistemaProdutos.API.DTOs
+{
+    public class ProdutoCreateDTO
+    {
+        [Required(ErrorMessage = "O nome do produto é obrigatório."), MaxLength(100)]
+        public string Nome { get; set; } = string.Empty;
 
-public record ProdutoCreateDTO(
-    [Required(ErrorMessage = "O nome é obrigatório.")] string Nome,
-    string Descricao,
-    [Range(0.01, 999999.99, ErrorMessage = "O preço deve ser maior que zero.")] decimal Preco,
-    [Range(0, int.MaxValue, ErrorMessage = "O estoque não pode ser negativo.")] int Estoque
-);
+        [MaxLength(500)]
+        public string? Descricao { get; set; }
 
-public record ProdutoUpdateDTO(
-    [Required] string Nome,
-    string Descricao,
-    [Range(0.01, 999999.99)] decimal Preco,
-    [Range(0, int.MaxValue)] int Estoque
-);
+        [Required(ErrorMessage = "O preço é obrigatório."), PrecoValido]
+        public decimal Preco { get; set; }
 
-public record ProdutoResponseDTO(int Id, string Nome, string Descricao, decimal Preco, int Estoque);
+        [Range(0, int.MaxValue, ErrorMessage = "O estoque não pode ser negativo.")]
+        public int Estoque { get; set; }
+    }
+
+    public class ProdutoUpdateDTO : ProdutoCreateDTO { }
+
+    public record ProdutoResponseDTO(int Id, string Nome, string? Descricao, decimal Preco, int Estoque);
+}

@@ -1,122 +1,250 @@
 const API_URL = "http://localhost:5062/api";
 
-function mostrarAlerta(mensagem, tipo = "danger") {
-    const alerta = document.getElementById("alerta");
-    alerta.className = `alert alert-${tipo} shadow-sm`;
-    alerta.textContent = mensagem;
-    alerta.classList.remove("d-none");
-    setTimeout(() => alerta.classList.add("d-none"), 4000);
+let token = localStorage.getItem("token") || "";
+let userRole = localStorage.getItem("role") || "";
+let userNome = localStorage.getItem("nome") || "";
+
+document.addEventListener("DOMContentLoaded", () => {
+    document.getElementById("formLogin").addEventListener("submit", realizarLogin);
+    document.getElementById("formRegistro").addEventListener("submit", realizarRegistro);
+    document.getElementById("formProduto").addEventListener("submit", salvarProduto);
+    document.getElementById("btnCancelarEdicao").addEventListener("click", resetarFormulario);
+    document.getElementById("btnAtualizarLista").addEventListener("click", carregarProdutos);
+    document.getElementById("btnSair").addEventListener("click", logout);
+
+    atualizarInterfaceAuth();
+});
+
+function mostrarAlerta(mensagem, tipo = "info") {
+    const container = document.getElementById("alertaContainer");
+    container.replaceChildren();
+
+    const div = document.createElement("div");
+    div.className = `alert alert-${tipo} alert-dismissible fade show`;
+    div.setAttribute("role", "alert");
+    div.textContent = mensagem;
+
+    const btnClose = document.createElement("button");
+    btnClose.type = "button";
+    btnClose.className = "btn-close";
+    btnClose.setAttribute("data-bs-dismiss", "alert");
+    div.appendChild(btnClose);
+
+    container.appendChild(div);
 }
 
-function atualizarInterface() {
-    const token = localStorage.getItem("token");
-    const nome = localStorage.getItem("nome");
-    const role = localStorage.getItem("role");
+function extrairMensagemErro(data, fallback) {
+    if (!data) return fallback;
+    if (Array.isArray(data.erros) && data.erros.length > 0) {
+        return `${data.mensagem || fallback} (${data.erros.join(" | ")})`;
+    }
+    return data.mensagem || fallback;
+}
 
-    if (token) {
-        document.getElementById("login-section").classList.add("d-none");
-        document.getElementById("app-section").classList.remove("d-none");
-        document.getElementById("user-info").classList.remove("d-none");
-        document.getElementById("user-badge").textContent = `${nome} (${role})`;
+function atualizarInterfaceAuth() {
+    const autenticado = Boolean(token);
+    document.getElementById("authSection").classList.toggle("d-none", autenticado);
+    document.getElementById("appSection").classList.toggle("d-none", !autenticado);
+    document.getElementById("userInfo").classList.toggle("d-none", !autenticado);
+
+    if (autenticado) {
+        document.getElementById("userLabel").textContent = `${userNome} (${userRole})`;
+        const ehAdmin = userRole === "Admin";
+        document.getElementById("cardFormulario").classList.toggle("d-none", !ehAdmin);
         carregarProdutos();
-    } else {
-        document.getElementById("login-section").classList.remove("d-none");
-        document.getElementById("app-section").classList.add("d-none");
-        document.getElementById("user-info").classList.add("d-none");
     }
 }
 
-document.getElementById("form-login").addEventListener("submit", async (e) => {
+async function realizarLogin(e) {
     e.preventDefault();
-    const email = document.getElementById("login-email").value;
-    const senha = document.getElementById("login-senha").value;
+    const email = document.getElementById("loginEmail").value;
+    const senha = document.getElementById("loginSenha").value;
 
     try {
-        const res = await fetch(`${API_URL}/Auth/login`, {
+        const resp = await fetch(`${API_URL}/Auth/login`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ email, senha })
         });
+        const data = await resp.json().catch(() => null);
 
-        if (!res.ok) {
-            mostrarAlerta("Credenciais inválidas.");
+        if (!resp.ok) {
+            mostrarAlerta(extrairMensagemErro(data, "Falha no login."), "danger");
             return;
         }
 
-        const data = await res.json();
-        localStorage.setItem("token", data.token);
-        localStorage.setItem("nome", data.nome);
-        localStorage.setItem("role", data.role);
+        salvarSessao(data);
         mostrarAlerta("Login realizado com sucesso!", "success");
-        atualizarInterface();
     } catch {
-        mostrarAlerta("Erro de conexão com a API. Verifique se o servidor está rodando na porta 5062.");
+        mostrarAlerta("Erro de conexão com a API.", "danger");
     }
-});
+}
+
+async function realizarRegistro(e) {
+    e.preventDefault();
+    const nome = document.getElementById("regNome").value;
+    const email = document.getElementById("regEmail").value;
+    const senha = document.getElementById("regSenha").value;
+
+    try {
+        const resp = await fetch(`${API_URL}/Auth/registrar`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ nome, email, senha })
+        });
+        const data = await resp.json().catch(() => null);
+
+        if (!resp.ok) {
+            mostrarAlerta(extrairMensagemErro(data, "Erro ao cadastrar usuário."), "danger");
+            return;
+        }
+
+        salvarSessao(data);
+        document.getElementById("formRegistro").reset();
+        mostrarAlerta("Conta criada e autenticada com sucesso!", "success");
+    } catch {
+        mostrarAlerta("Erro de conexão com a API.", "danger");
+    }
+}
+
+function salvarSessao(data) {
+    token = data.token;
+    userRole = data.role;
+    userNome = data.nome;
+    localStorage.setItem("token", token);
+    localStorage.setItem("role", userRole);
+    localStorage.setItem("nome", userNome);
+    atualizarInterfaceAuth();
+}
 
 function logout() {
-    localStorage.clear();
-    resetarForm();
-    atualizarInterface();
+    token = "";
+    userRole = "";
+    userNome = "";
+    localStorage.removeItem("token");
+    localStorage.removeItem("role");
+    localStorage.removeItem("nome");
+    resetarFormulario();
+    atualizarInterfaceAuth();
 }
 
 async function carregarProdutos() {
-    const token = localStorage.getItem("token");
     try {
-        const res = await fetch(`${API_URL}/Produtos`, {
+        const resp = await fetch(`${API_URL}/Produtos`, {
             headers: { "Authorization": `Bearer ${token}` }
         });
 
-        if (res.status === 401) {
+        if (resp.status === 401) {
             logout();
+            mostrarAlerta("Sessão expirada. Faça login novamente.", "warning");
             return;
         }
 
-        const produtos = await res.json();
-        const tbody = document.getElementById("tabela-produtos");
-        tbody.innerHTML = "";
-
-        if (produtos.length === 0) {
-            tbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted py-3">Nenhum produto cadastrado.</td></tr>`;
-            return;
-        }
-
-        produtos.forEach(p => {
-            tbody.innerHTML += `
-                <tr>
-                    <td>${p.id}</td>
-                    <td class="fw-semibold">${p.nome}</td>
-                    <td>${p.descricao || "-"}</td>
-                    <td>R$ ${p.preco.toFixed(2)}</td>
-                    <td>${p.estoque}</td>
-                    <td class="text-end">
-                        <button class="btn btn-sm btn-warning me-1" onclick='editarProduto(${JSON.stringify(p)})'>Editar</button>
-                        <button class="btn btn-sm btn-danger" onclick="excluirProduto(${p.id})">Excluir</button>
-                    </td>
-                </tr>
-            `;
-        });
+        const produtos = await resp.json();
+        renderizarTabela(produtos);
     } catch {
-        mostrarAlerta("Erro ao carregar lista de produtos.");
+        mostrarAlerta("Não foi possível carregar os produtos.", "danger");
     }
 }
 
-document.getElementById("form-produto").addEventListener("submit", async (e) => {
+function renderizarTabela(produtos) {
+    const tbody = document.getElementById("tabelaProdutos");
+    tbody.replaceChildren();
+    const ehAdmin = userRole === "Admin";
+
+    if (!produtos || produtos.length === 0) {
+        const tr = document.createElement("tr");
+        const td = document.createElement("td");
+        td.colSpan = 6;
+        td.className = "text-center text-muted";
+        td.textContent = "Nenhum produto cadastrado.";
+        tr.appendChild(td);
+        tbody.appendChild(tr);
+        return;
+    }
+
+    produtos.forEach(p => {
+        const tr = document.createElement("tr");
+
+        const tdId = document.createElement("td");
+        tdId.textContent = p.id;
+
+        const tdNome = document.createElement("td");
+        tdNome.textContent = p.nome;
+
+        const tdDesc = document.createElement("td");
+        tdDesc.textContent = p.descricao || "-";
+
+        const tdPreco = document.createElement("td");
+        tdPreco.textContent = Number(p.preco).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+
+        const tdEstoque = document.createElement("td");
+        tdEstoque.textContent = p.estoque;
+
+        const tdAcoes = document.createElement("td");
+        if (ehAdmin) {
+            const btnEditar = document.createElement("button");
+            btnEditar.type = "button";
+            btnEditar.className = "btn btn-warning btn-sm me-1";
+            btnEditar.textContent = "Editar";
+            btnEditar.addEventListener("click", () => preencherEdicao(p));
+
+            const btnExcluir = document.createElement("button");
+            btnExcluir.type = "button";
+            btnExcluir.className = "btn btn-danger btn-sm";
+            btnExcluir.textContent = "Excluir";
+            btnExcluir.addEventListener("click", () => excluirProduto(p.id));
+
+            tdAcoes.append(btnEditar, btnExcluir);
+        } else {
+            const span = document.createElement("span");
+            span.className = "badge bg-secondary";
+            span.textContent = "Somente leitura";
+            tdAcoes.appendChild(span);
+        }
+
+        tr.append(tdId, tdNome, tdDesc, tdPreco, tdEstoque, tdAcoes);
+        tbody.appendChild(tr);
+    });
+}
+
+function preencherEdicao(produto) {
+    document.getElementById("produtoId").value = produto.id;
+    document.getElementById("nome").value = produto.nome;
+    document.getElementById("descricao").value = produto.descricao || "";
+    document.getElementById("preco").value = produto.preco;
+    document.getElementById("estoque").value = produto.estoque;
+
+    document.getElementById("formTitulo").textContent = `Editando Produto #${produto.id}`;
+    document.getElementById("btnSalvar").textContent = "Atualizar Produto";
+    document.getElementById("btnCancelarEdicao").classList.remove("d-none");
+}
+
+function resetarFormulario() {
+    document.getElementById("formProduto").reset();
+    document.getElementById("produtoId").value = "";
+    document.getElementById("formTitulo").textContent = "Cadastrar Produto";
+    document.getElementById("btnSalvar").textContent = "Salvar Produto";
+    document.getElementById("btnCancelarEdicao").classList.add("d-none");
+}
+
+async function salvarProduto(e) {
     e.preventDefault();
-    const token = localStorage.getItem("token");
-    const id = document.getElementById("produto-id").value;
+    const id = document.getElementById("produtoId").value;
+    const descValor = document.getElementById("descricao").value.trim();
+
     const payload = {
-        nome: document.getElementById("prod-nome").value,
-        descricao: document.getElementById("prod-descricao").value,
-        preco: parseFloat(document.getElementById("prod-preco").value),
-        estoque: parseInt(document.getElementById("prod-estoque").value)
+        nome: document.getElementById("nome").value.trim(),
+        descricao: descValor === "" ? null : descValor,
+        preco: parseFloat(document.getElementById("preco").value),
+        estoque: parseInt(document.getElementById("estoque").value, 10)
     };
 
     const url = id ? `${API_URL}/Produtos/${id}` : `${API_URL}/Produtos`;
     const method = id ? "PUT" : "POST";
 
     try {
-        const res = await fetch(url, {
+        const resp = await fetch(url, {
             method,
             headers: {
                 "Content-Type": "application/json",
@@ -125,58 +253,38 @@ document.getElementById("form-produto").addEventListener("submit", async (e) => 
             body: JSON.stringify(payload)
         });
 
-        if (res.ok) {
-            mostrarAlerta(id ? "Produto atualizado com sucesso!" : "Produto cadastrado com sucesso!", "success");
-            resetarForm();
-            carregarProdutos();
-        } else {
-            mostrarAlerta("Erro ao salvar produto. Verifique os dados informados.");
+        if (!resp.ok) {
+            const data = await resp.json().catch(() => null);
+            mostrarAlerta(extrairMensagemErro(data, "Erro ao salvar produto."), "danger");
+            return;
         }
+
+        resetarFormulario();
+        carregarProdutos();
+        mostrarAlerta(id ? "Produto atualizado com sucesso!" : "Produto cadastrado com sucesso!", "success");
     } catch {
-        mostrarAlerta("Erro de comunicação com o servidor.");
+        mostrarAlerta("Erro de comunicação com a API.", "danger");
     }
-});
-
-function editarProduto(p) {
-    document.getElementById("produto-id").value = p.id;
-    document.getElementById("prod-nome").value = p.nome;
-    document.getElementById("prod-descricao").value = p.descricao || "";
-    document.getElementById("prod-preco").value = p.preco;
-    document.getElementById("prod-estoque").value = p.estoque;
-    document.getElementById("form-titulo").textContent = `Editando Produto #${p.id}`;
-    document.getElementById("btn-salvar").textContent = "Atualizar Produto";
-    document.getElementById("btn-cancelar").classList.remove("d-none");
-}
-
-function resetarForm() {
-    document.getElementById("form-produto").reset();
-    document.getElementById("produto-id").value = "";
-    document.getElementById("form-titulo").textContent = "Cadastrar Novo Produto";
-    document.getElementById("btn-salvar").textContent = "Salvar Produto";
-    document.getElementById("btn-cancelar").classList.add("d-none");
 }
 
 async function excluirProduto(id) {
-    if (!confirm("Deseja realmente excluir este produto?")) return;
-    const token = localStorage.getItem("token");
+    if (!confirm(`Deseja realmente excluir o produto #${id}?`)) return;
 
     try {
-        const res = await fetch(`${API_URL}/Produtos/${id}`, {
+        const resp = await fetch(`${API_URL}/Produtos/${id}`, {
             method: "DELETE",
             headers: { "Authorization": `Bearer ${token}` }
         });
 
-        if (res.status === 403) {
-            mostrarAlerta("Acesso negado (403): apenas administradores podem excluir produtos.");
-        } else if (res.ok) {
-            mostrarAlerta("Produto excluído com sucesso!", "success");
-            carregarProdutos();
-        } else {
-            mostrarAlerta("Erro ao excluir produto.");
+        if (!resp.ok) {
+            const data = await resp.json().catch(() => null);
+            mostrarAlerta(extrairMensagemErro(data, "Erro ao excluir produto."), "danger");
+            return;
         }
+
+        carregarProdutos();
+        mostrarAlerta("Produto removido com sucesso!", "success");
     } catch {
-        mostrarAlerta("Erro de comunicação com o servidor.");
+        mostrarAlerta("Erro de comunicação com a API.", "danger");
     }
 }
-
-atualizarInterface();
