@@ -154,69 +154,174 @@ Todas as respostas de erro da aplicação (`400 Bad Request`, `401 Unauthorized`
 
 ## 7. Como Executar o Projeto
 
-### Pré-requisitos
-* [.NET 10 SDK](https://dotnet.microsoft.com/download)
-* [MySQL Server 8.4](https://dev.mysql.com/downloads/mysql/) e MySQL Workbench
-* Ferramenta CLI do Entity Framework Core:
-  ```powershell
-  dotnet tool install --global dotnet-ef --version 9.0.23
-  ```
+Esta seção apresenta o passo a passo para configurar o banco de dados MySQL, definir as credenciais de acesso e iniciar a API REST localmente.
 
-### Passo 1 — Clonar o Repositório
+### 7.1. Pré-requisitos
+
+Antes de iniciar, certifique-se de que os seguintes programas estejam instalados:
+
+- [.NET 10 SDK](https://dotnet.microsoft.com/download)
+- [MySQL Server 8.4](https://dev.mysql.com/downloads/mysql/)
+- [MySQL Workbench](https://dev.mysql.com/downloads/workbench/)
+- [Git](https://git-scm.com/)
+- Visual Studio Code ou outra IDE de sua preferência.
+
+Também é necessário instalar a ferramenta de linha de comando do Entity Framework Core:
+
+```powershell
+dotnet tool install --global dotnet-ef --version 9.0.23
+```
+
+Caso já esteja instalada, não é necessário executar novamente.
+
+### 7.2. Clonar o Repositório
+
+Abra o terminal e execute:
+
 ```powershell
 git clone https://github.com/alex-tx88/desafio-backend-sprint3.git
 cd desafio-backend-sprint3
 ```
 
-### Passo 2 — Configurar o Banco de Dados e as Credenciais
+### 7.3. Preparar o Banco de Dados MySQL
 
-1. Certifique-se de que o serviço do MySQL esteja ativo.
-2. Crie o banco de dados `desafio_sprint3_db` no MySQL Workbench, caso ainda não exista.
-3. Entre na pasta da API:
+1. Abra o MySQL Workbench e conecte-se ao servidor MySQL local.
+2. Verifique se o serviço do MySQL está iniciado.
+3. Crie o banco de dados utilizado pela aplicação:
+
+```sql
+CREATE DATABASE desafio_sprint3_db;
+```
+
+**Atenção à porta do MySQL:** a porta padrão do MySQL é `3306`, mas ela pode variar conforme a instalação. Para verificar a porta utilizada, abra as configurações da conexão no MySQL Workbench e consulte o campo **Port**.
+
+Neste projeto, a porta `3309` foi utilizada no ambiente de desenvolvimento original. Caso seu MySQL utilize `3306` ou outra porta, informe o valor correto na string de conexão apresentada a seguir.
+
+### 7.4. Configurar as Credenciais com User Secrets
+
+Entre na pasta da API:
 
 ```powershell
 cd SistemaProdutos.API
 ```
 
-4. Configure as credenciais usando User Secrets:
+A aplicação utiliza o recurso **User Secrets** do ASP.NET Core para armazenar informações sensíveis fora dos arquivos versionados no GitHub.
+
+Configure a conexão com o banco de dados:
 
 ```powershell
-dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=localhost;Port=3309;Database=desafio_sprint3_db;User=root;Password=SUA_SENHA;"
-dotnet user-secrets set "Jwt:Key" "SUA_CHAVE_JWT_FORTE"
+dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=localhost;Port=3306;Database=desafio_sprint3_db;User=root;Password=SUA_SENHA;"
+```
+
+Substitua:
+
+- `3306` pela porta configurada no seu MySQL.
+- `root` pelo usuário do MySQL que possui permissão de acesso ao banco.
+- `SUA_SENHA` pela senha definida durante a instalação ou configuração do MySQL.
+
+Configure também a chave de assinatura do JWT:
+
+```powershell
+dotnet user-secrets set "Jwt:Key" "SUA_CHAVE_SECRETA_FORTE_COM_PELO_MENOS_32_CARACTERES"
+```
+
+Configure os parâmetros de identificação do token:
+
+```powershell
 dotnet user-secrets set "Jwt:Issuer" "SistemaProdutosAPI"
 dotnet user-secrets set "Jwt:Audience" "SistemaProdutosClient"
 ```
 
-**Observação:** substitua os valores de exemplo pelas credenciais do seu ambiente. Se o MySQL estiver utilizando a porta 3306, ajuste a string de conexão.
+**Importante:** os valores acima são exemplos. Cada pessoa deve utilizar suas próprias credenciais. Não coloque senhas reais ou chaves JWT no `appsettings.json` ou no repositório GitHub.
 
-5. Aplique as migrations para criar ou atualizar as tabelas:
+Para conferir se as configurações foram armazenadas:
+
+```powershell
+dotnet user-secrets list
+```
+
+### 7.5. Restaurar Dependências e Aplicar as Migrations
+
+Ainda dentro da pasta `SistemaProdutos.API`, execute:
+
+```powershell
+dotnet restore
+```
+
+Em seguida, aplique as migrations para criar ou atualizar as tabelas no banco de dados:
 
 ```powershell
 dotnet ef database update
 ```
 
-O arquivo `script_banco.sql` também está disponível como alternativa para criação manual do esquema pelo MySQL Workbench. Utilize um método ou outro para preparar um banco vazio, evitando executar os dois processos de criação no mesmo banco.
+Esse comando utiliza o Entity Framework Core para criar a estrutura do banco conforme as migrations existentes no projeto.
 
-As credenciais são armazenadas localmente pelo User Secrets e não precisam ser adicionadas ao repositório.
+O arquivo `script_banco.sql`, localizado na raiz do repositório, também disponibiliza o script SQL equivalente para consulta ou criação manual do esquema.
 
-### Passo 3 — Iniciar a API (.NET 10)
-Dentro da pasta `SistemaProdutos.API`, execute:
+Para a execução normal do projeto, recomenda-se utilizar as migrations.
+
+### 7.6. Iniciar a API
+
+Ainda dentro da pasta `SistemaProdutos.API`, execute:
+
 ```powershell
 dotnet run
 ```
-* **URL Base da API:** `http://localhost:5062`
-* **Documentação Swagger:** `http://localhost:5062/swagger`
 
-### Passo 4 — Acessar a Interface Web (Frontend)
-1. Abra o arquivo `Frontend/index.html` diretamente no navegador (ou via *Live Server*).
-2. Utilize uma das contas criadas automaticamente pelo *Seed* inicial ou cadastre um novo usuário pela aba **Criar Conta**:
+Aguarde a mensagem indicando que a aplicação está escutando na porta configurada.
+
+O projeto utiliza as seguintes URLs:
+
+| Serviço | Endereço |
+|---|---|
+| API HTTP | http://localhost:5062 |
+| Swagger / OpenAPI | http://localhost:5062/swagger |
+| API HTTPS | https://localhost:7259 |
+
+**Sobre a porta 5062:** ela está definida no arquivo `Properties/launchSettings.json`. Portanto, ao executar `dotnet run` utilizando os perfis configurados do projeto, a API será iniciada nessa porta.
+
+Mantenha o terminal aberto enquanto estiver utilizando a API. Para encerrá-la, pressione `Ctrl + C`.
+
+### 7.7. Acessar a Interface Web
+
+Com a API em execução:
+
+1. Abra a pasta `Frontend`.
+2. Abra o arquivo `index.html` no navegador ou utilize a extensão Live Server do Visual Studio Code.
+3. A interface consumirá a API através do endereço `http://localhost:5062/api`.
+
+### 7.8. Contas de Acesso para Demonstração
+
+Na primeira inicialização, a aplicação executa um Seed automático que cria duas contas de demonstração caso ainda não existam usuários cadastrados.
 
 | Perfil | E-mail | Senha | Permissões |
-| :--- | :--- | :--- | :--- |
-| **Administrador (`Admin`)** | `admin@teste.com` | `User123!` | Visualizar, cadastrar, editar e excluir produtos |
-| **Usuário Padrão (`User`)** | `user@teste.com` | `User123!` | Apenas visualizar produtos (somente leitura) |
+|---|---|---|---|
+| Administrador (`Admin`) | `admin@teste.com` | `User123!` | Visualizar, cadastrar, editar e excluir produtos |
+| Usuário padrão (`User`) | `user@teste.com` | `User123!` | Apenas visualizar produtos |
 
----
+Essas contas são destinadas exclusivamente à demonstração acadêmica do projeto.
+
+Também é possível cadastrar novos usuários pela rota `POST /api/Auth/registrar`. Novos cadastros recebem automaticamente o perfil padrão `User`.
+
+### 7.9. Acessar a Documentação Swagger
+
+Após iniciar a API, acesse:
+
+http://localhost:5062/swagger
+
+No Swagger é possível consultar os endpoints, visualizar os modelos de requisição e resposta e executar operações diretamente na API.
+
+Para testar as rotas protegidas:
+
+1. Execute `POST /api/Auth/login` com as credenciais de uma das contas de demonstração.
+2. Copie o token JWT retornado.
+3. Clique no botão **Authorize** no Swagger.
+4. Informe o token no campo de autorização.
+5. Confirme a autorização para executar as rotas protegidas.
+
+O perfil `Admin` possui permissão para realizar todas as operações do CRUD. O perfil `User` possui acesso somente à consulta dos produtos.
+
+**Observação:** caso ocorra erro de conexão com o banco de dados, verifique se o MySQL está ativo, se a porta informada na string de conexão está correta e se o usuário e a senha possuem permissão para acessar o banco `desafio_sprint3_db`.
 
 ## 8. Testes Automatizados (Postman) e Evidências
 
