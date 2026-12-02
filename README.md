@@ -1,17 +1,17 @@
-Ôªø# Sistema de Produtos ‚Äî Desafio Back-End (Sprint 3)
+# Sistema de Produtos ó Desafio Back-End (Sprint 3)
 
-API RESTful desenvolvida em **ASP.NET Core (.NET 9)** integrada ao **MySQL** com autentica√ß√£o **JWT**, controle de acesso por perfil (`Admin` e `User`) e interface **Front-End** desacoplada.
+API RESTful desenvolvida em **ASP.NET Core (.NET 10)** integrada ao **MySQL** com autenticaÁ„o **JWT**, controle de acesso por perfil (`Admin` e `User`) e interface **Front-End** desacoplada.
 
-## Pr√©-requisitos
-* .NET SDK 9.0+
+## PrÈ-requisitos
+* .NET SDK 10.0+
 * MySQL Server 8.0+
-* Extens√£o Live Server (VS Code) ou navegador moderno.
+* Extens„o Live Server (VS Code) ou navegador moderno.
 
 ## Como Executar
 
 ### 1. Back-End e Banco de Dados
-1. Confira a string de conex√£o em `SistemaProdutos.API/appsettings.json` (porta `3309`):
-   `Server=localhost;Port=3309;Database=desafio_sprint3_db;User=root;Password=cimatec;`
+1. Confira a string de conex„o em `SistemaProdutos.API/appsettings.json` (porta `3306`):
+   `Server=localhost;Port=3306;Database=desafio_sprint3_db;User=root;Password=cimatec;`
 2. Entre na pasta da API e aplique as migrations:
    `cd SistemaProdutos.API`
    `dotnet ef database update`
@@ -23,15 +23,19 @@ API RESTful desenvolvida em **ASP.NET Core (.NET 9)** integrada ao **MySQL** com
 1. Abra `Frontend/index.html` no VS Code com **Open with Live Server**.
 2. Credenciais de teste:
    * **Administrador:** `admin@teste.com` | Senha: `User123!`
-   * **Usu√°rio Comum:** `user@teste.com` | Senha: `User123!`
+   * **Usu·rio Comum:** `user@teste.com` | Senha: `User123!`
 
 ## Endpoints Principais
-| M√©todo | Rota | Acesso | Descri√ß√£o |
+| MÈtodo | Rota | Acesso | DescriÁ„o |
 | :--- | :--- | :--- | :--- |
-| POST | /api/Auth/registrar | P√∫blico | Cadastra novo usu√°rio (Admin ou User) |
-| POST | /api/Auth/login | P√∫blico | Autentica usu√°rio e retorna token JWT |
+| POST | /api/Auth/registrar | P˙blico | Cadastra novo usu·rio (Admin ou User) |
+| POST | /api/Auth/login | P˙blico | Autentica usu·rio e retorna token JWT |
 | GET | /api/Produtos | Autenticado | Lista todos os produtos |
 | GET | /api/Produtos/{id} | Autenticado | Busca produto por ID |
 | POST | /api/Produtos | Autenticado | Cadastra novo produto |
 | PUT | /api/Produtos/{id} | Autenticado | Atualiza um produto |
 | DELETE | /api/Produtos/{id} | Apenas Admin | Exclui um produto |
+
+## Reposit√≥rio GitHub
+* https://github.com/alex-tx88/desafio-backend-sprint3
+
