@@ -37,7 +37,7 @@ API RESTful completa desenvolvida em **C# / ASP.NET Core Web API (.NET 10)** int
   * Middleware global (`ExceptionMiddleware`) que intercepta exceções e retorna payloads JSON uniformes (`ErroResponseDTO`) sem expor detalhes internos do servidor.
 * **Interface Web Responsiva e Segura:**
   * Frontend em HTML5, CSS3, Bootstrap 5 e JavaScript Vanilla integrado a todos os endpoints da API.
-  * Renderização segura via DOM API (`textContent` / `createElement`), bloqueando ataques de **XSS (Cross-Site Scripting)** e falhas com caracteres especiais.
+    * Renderização segura via DOM API (`textContent` / `createElement`), reduzindo o risco de **XSS (Cross-Site Scripting)** ao exibir dados externos e evitando a interpretação desses dados como HTML.
 
 ---
 
@@ -76,7 +76,7 @@ desafio-backend-sprint3/
 │   ├── Data/                     # Contexto do banco de dados (AppDbContext)
 │   ├── Migrations/               # Histórico de versionamento do banco (InitialCreate, AjustaTamanhoColunasEDescricaoOpcional)
 │   ├── Program.cs                # Configuração de DI, JWT, Swagger, CORS e Seed automático
-│   ├── appsettings.json          # Configurações de conexão MySQL e parâmetros JWT
+│   ├── appsettings.json          # Configurações não sigilosas da aplicação; credenciais via User Secrets
 │   └── SistemaProdutos.API.http  # Arquivo de requisições HTTP para testes rápidos no VS Code
 ├── Frontend/
 │   ├── index.html                # Interface responsiva (Login, Cadastro e Painel CRUD)
@@ -164,24 +164,40 @@ Todas as respostas de erro da aplicação (`400 Bad Request`, `401 Unauthorized`
 
 ### Passo 1 — Clonar o Repositório
 ```powershell
-git clone [https://github.com/alex-tx88/desafio-backend-sprint3.git](https://github.com/alex-tx88/desafio-backend-sprint3.git)
+git clone https://github.com/alex-tx88/desafio-backend-sprint3.git
 cd desafio-backend-sprint3
 ```
 
-### Passo 2 — Configurar o Banco de Dados
+### Passo 2 — Configurar o Banco de Dados e as Credenciais
+
 1. Certifique-se de que o serviço do MySQL esteja ativo.
-2. Verifique a string de conexão em `SistemaProdutos.API/appsettings.json` (`Port` — padrão `3309` no ambiente de laboratório ou `3306` em instalações locais — e `Password`):
-   ```json
-   "ConnectionStrings": {
-     "DefaultConnection": "Server=localhost;Port=3309;Database=desafio_sprint3_db;User=root;Password=cimatec;"
-   }
-   ```
-   > **Nota de Segurança:** Em ambientes de produção, recomenda-se armazenar a senha do banco e a chave `Jwt:Key` via *User Secrets* (`dotnet user-secrets`) ou variáveis de ambiente.
-3. Aplique as migrations para criar o banco e as tabelas (ou execute `script_banco.sql` no MySQL Workbench):
-   ```powershell
-   cd SistemaProdutos.API
-   dotnet ef database update
-   ```
+2. Crie o banco de dados `desafio_sprint3_db` no MySQL Workbench, caso ainda não exista.
+3. Entre na pasta da API:
+
+```powershell
+cd SistemaProdutos.API
+```
+
+4. Configure as credenciais usando User Secrets:
+
+```powershell
+dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=localhost;Port=3309;Database=desafio_sprint3_db;User=root;Password=SUA_SENHA;"
+dotnet user-secrets set "Jwt:Key" "SUA_CHAVE_JWT_FORTE"
+dotnet user-secrets set "Jwt:Issuer" "SistemaProdutosAPI"
+dotnet user-secrets set "Jwt:Audience" "SistemaProdutosClient"
+```
+
+**Observação:** substitua os valores de exemplo pelas credenciais do seu ambiente. Se o MySQL estiver utilizando a porta 3306, ajuste a string de conexão.
+
+5. Aplique as migrations para criar ou atualizar as tabelas:
+
+```powershell
+dotnet ef database update
+```
+
+O arquivo `script_banco.sql` também está disponível como alternativa para criação manual do esquema pelo MySQL Workbench. Utilize um método ou outro para preparar um banco vazio, evitando executar os dois processos de criação no mesmo banco.
+
+As credenciais são armazenadas localmente pelo User Secrets e não precisam ser adicionadas ao repositório.
 
 ### Passo 3 — Iniciar a API (.NET 10)
 Dentro da pasta `SistemaProdutos.API`, execute:
