@@ -74,7 +74,7 @@ desafio-backend-sprint3/
 │   ├── Validations/              # Atributos de validação customizada (PrecoValidoAttribute)
 │   ├── Middlewares/              # Tratamento global de exceções (ExceptionMiddleware)
 │   ├── Data/                     # Contexto do banco de dados (AppDbContext)
-│   ├── Migrations/               # Histórico de versionamento do banco (InitialCreate, AjustaTamanhoColunasEDescricaoOpcional)
+│   ├── Migrations/               # Histórico de versionamento do banco (4 migrations)
 │   ├── Program.cs                # Configuração de DI, JWT, Swagger, CORS e Seed automático
 │   ├── appsettings.json          # Configurações não sigilosas da aplicação; credenciais via User Secrets
 │   └── SistemaProdutos.API.http  # Arquivo de requisições HTTP para testes rápidos no VS Code
@@ -112,8 +112,8 @@ O banco relacional `desafio_sprint3_db` possui duas entidades principais criadas
 | `Nome` | `VARCHAR(100)` | `NOT NULL` | Nome do produto |
 | `Descricao` | `VARCHAR(500)` | `NULL` | Descrição detalhada (opcional) |
 | `Preco` | `DECIMAL(10,2)` | `NOT NULL` | Preço unitário (deve ser maior que `0`) |
-| `Estoque` | `INT` | `NOT NULL` | Quantidade disponível (`>= 0`) |
-| `DataCadastro` | `DATETIME(6)` | `NOT NULL` | Data/hora UTC de criação do registro |
+| `Estoque` | `INT` | `NOT NULL DEFAULT 0` | Quantidade disponível (`>= 0`) |
+| `DataCadastro` | `DATETIME(6)` | `NOT NULL DEFAULT CURRENT_TIMESTAMP(6)` | Data e hora de cadastro, com precisão de microssegundos |
 
 ---
 

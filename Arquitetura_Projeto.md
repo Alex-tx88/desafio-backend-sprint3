@@ -54,7 +54,7 @@ A solução foi projetada seguindo o padrão de **Arquitetura em Camadas** (*Lay
 
 * **Interfaces e Implementações (`IProdutoRepository`, `ProdutoRepository`, `IUsuarioRepository`, `UsuarioRepository`):** Abstraem o acesso ao Entity Framework Core, evitando que os *Controllers* e *Services* dependam diretamente de consultas SQL ou do `DbContext`.
 * **Entidades (`Models/Produto.cs`, `Models/Usuario.cs`):** Mapeiam as tabelas relacionais com restrições explícitas de tamanho (`[MaxLength]`), precisão decimal (`decimal(10,2)`) e nulabilidade (`Descricao` opcional).
-* **`Data/AppDbContext.cs` e `Migrations/`:** Gerenciam o ciclo de vida do banco `desafio_sprint3_db` por meio de migrations versionadas (`InitialCreate` e `AjustaTamanhoColunasEDescricaoOpcional`) e *Seed* automático na inicialização.
+* **`Data/AppDbContext.cs` e `Migrations/`:** Gerenciam o ciclo de vida do banco `desafio_sprint3_db` por meio de quatro migrations versionadas e *Seed* automático na inicialização.
 
 ### 2.4. Camada Transversal (`Middlewares/`)
 
@@ -64,7 +64,7 @@ A solução foi projetada seguindo o padrão de **Arquitetura em Camadas** (*Lay
 
 ## 3. Modelo Relacional do Banco de Dados (MySQL 8.4)
 
-O schema do banco `desafio_sprint3_db` é definido principalmente pelas **Migrations do EF Core**. O arquivo **`script_banco.sql`** oferece uma alternativa para criação manual das tabelas, representando a mesma estrutura principal, embora alguns valores padrão possam diferir. Utilize apenas um dos métodos para criar a estrutura do banco.
+O schema do banco `desafio_sprint3_db` é definido principalmente pelas **Migrations do EF Core**. O arquivo **`script_banco.sql`** oferece uma alternativa para criação manual das tabelas, mantendo a estrutura, as restrições e os valores padrão correspondentes às migrations. Utilize apenas um dos métodos para criar a estrutura do banco, evitando duplicidade.
 
 * **`Usuarios`:**
   * `Id` (`INT`, Chave Primária, Auto Incremento)
@@ -78,8 +78,8 @@ O schema do banco `desafio_sprint3_db` é definido principalmente pelas **Migrat
   * `Nome` (`VARCHAR(100)`, `NOT NULL`)
   * `Descricao` (`VARCHAR(500)`, `NULL` — opcional)
   * `Preco` (`DECIMAL(10,2)`, `NOT NULL`)
-  * `Estoque` (`INT`, `NOT NULL`)
-  * `DataCadastro` (`DATETIME(6)`, `NOT NULL`)
+  * `Estoque` (`INT`, `NOT NULL`, padrão `0`)
+  * `DataCadastro` (`DATETIME(6)`, `NOT NULL`, padrão `CURRENT_TIMESTAMP(6)`)
 
 ---
 
