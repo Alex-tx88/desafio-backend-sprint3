@@ -13,5 +13,17 @@ public class AppDbContext : DbContext
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<Usuario>().HasIndex(u => u.Email).IsUnique();
+
+        modelBuilder.Entity<Produto>()
+            .Property(p => p.Estoque)
+            .HasDefaultValue(0);
+
+        modelBuilder.Entity<Produto>()
+            .Property(p => p.DataCadastro)
+            .HasDefaultValueSql("CURRENT_TIMESTAMP(6)");
+        
+        modelBuilder.Entity<Usuario>()
+            .Property(u => u.Role)
+            .HasDefaultValue("User");
     }
 }
